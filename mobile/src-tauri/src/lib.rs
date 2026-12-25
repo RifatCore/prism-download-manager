@@ -90,6 +90,12 @@ fn set_connections(core: State<Core>, count: u8) -> Result<(), String> {
     .map_err(|e| format!("{e:#}"))
 }
 
+/// Per-connection ranges and speeds plus the total speed history of one download.
+#[tauri::command]
+fn details(core: State<Core>, id: String) -> serde_json::Value {
+    serde_json::json!(core.item_details(&id))
+}
+
 #[tauri::command]
 fn start(core: State<Core>, id: String) {
     core.start_items(&[id]);
@@ -160,7 +166,8 @@ pub fn run() {
             remove,
             probe_video,
             confirm_video,
-            set_connections
+            set_connections,
+            details
         ])
         .run(tauri::generate_context!())
         .expect("error while running Prism");

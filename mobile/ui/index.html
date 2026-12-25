@@ -701,6 +701,27 @@ ul#l > li > button:active {
   font-size: 13px;
 }
 #vb { margin-bottom: 14px; }
+ul#l > li > button, #dx { margin-left: 6px; }
+#d {
+  width: min(92vw, 520px);
+  max-height: 82vh;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #121212;
+  color: var(--white);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+}
+#d::backdrop { background: rgba(0, 0, 0, 0.7); }
+#d header { display: flex; gap: 8px; justify-content: space-between; align-items: center; overflow-wrap: anywhere; }
+#dx { padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.2); background: none; color: inherit; }
+#dt { margin: 12px 0 8px; }
+#d svg { display: block; width: 100%; }
+#d polyline { fill: none; stroke: #e8e8e8; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+#dg svg { border-bottom: 1px solid rgba(255, 255, 255, 0.2); }
+#dr > div { padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+#dr small { display: block; margin-bottom: 4px; opacity: 0.8; }
 #c {
   min-height: 40px;
   margin: 0 0 14px 8px;
@@ -753,6 +774,12 @@ ul#l > li > button:active {
   <ul id="l"></ul>
 </main>
 
+<dialog id="d">
+  <header><b id="dn"></b><button type="button" id="dx">Close</button></header>
+  <div id="dt"></div>
+  <div id="dg"></div>
+  <div id="dr"></div>
+</dialog>
 <script>
 const { invoke } = window.__TAURI__.core;
 const active = ['queued','connecting','downloading','retrying','processing'];
@@ -789,6 +816,12 @@ async function refresh() {
     li.append(name, info, bar);
     if (active.includes(i.status)) li.append(button('Pause', 'pause', i.id));
     else if (i.status !== 'completed') li.append(button('Resume', 'start', i.id));
+    if (active.includes(i.status)) {
+      const s = document.createElement('button');
+      s.textContent = 'Conn speeds';
+      s.onclick = () => openSpeeds(i);
+      li.append(s);
+    }
     li.append(button('Remove', 'remove', i.id));
     return li;
   }));
@@ -833,6 +866,50 @@ c.onchange = () => {
   setConnections();
 };
 setConnections();
+const speed = n => n < 1048576 ? Math.round(n / 1024) + ' KB/s' : mb(n) + '/s';
+// A line graph scaled to its own highest value.
+function graph(values, height) {
+  const top = Math.max(1, ...values);
+  const step = 100 / Math.max(1, values.length - 1);
+  const points = values.map((n, k) => (k * step).toFixed(1) + ',' + (height - n / top * (height - 2) - 1).toFixed(1));
+  return `<svg viewBox="0 0 100 ${height}" preserveAspectRatio="none" style="height:${height}px"><polyline points="${points.join(' ')}"/></svg>`;
+}
+let watched = null, timer = null;
+const history = new Map(); // connection (by first byte) -> recent speeds
+async function drawSpeeds() {
+  const id = watched;
+  const x = await invoke('details', { id });
+  if (id !== watched) return;
+  const open = x ? x.segments.filter(s => s.state !== 'done') : [];
+  const past = x ? x.speedHistory.slice(-60) : [];
+  dt.textContent = 'Total ' + speed(x?.progress?.speed || 0) + ' · peak ' + speed(Math.max(0, ...past)) + ' · ' + open.filter(s => s.state === 'active').length + ' active';
+  dg.innerHTML = past.length > 1 ? graph(past, 90) : '';
+  dr.replaceChildren(...open.map((s, k) => {
+    const values = history.get(s.start) || [];
+    values.push(s.speed);
+    history.set(s.start, values.slice(-30));
+    const row = document.createElement('div');
+    const label = document.createElement('small');
+    const end = s.end < 1e15 ? mb(s.end) : '?';
+    label.textContent = '#' + (k + 1) + ' · ' + speed(s.speed) + ' · ' + s.state + ' · ' + mb(s.pos) + ' → ' + end;
+    row.append(label);
+    row.insertAdjacentHTML('beforeend', graph(history.get(s.start), 24));
+    return row;
+  }));
+  if (!open.length) dr.textContent = 'No separate connections to show for this download.';
+}
+function openSpeeds(item) {
+  watched = item.id;
+  history.clear();
+  dn.textContent = item.fileName;
+  dt.textContent = dg.innerHTML = dr.textContent = '';
+  d.showModal();
+  drawSpeeds().catch(say);
+  timer = setInterval(() => drawSpeeds().catch(say), 1000);
+}
+dx.onclick = () => d.close();
+d.onclick = ev => { if (ev.target === d) d.close(); };
+d.onclose = () => { clearInterval(timer); watched = null; };
 setInterval(() => refresh().catch(say), 700);
 </script>
 </html>
