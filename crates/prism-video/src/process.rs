@@ -18,7 +18,18 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// A command preconfigured for a background tool: no console window, UTF-8
 /// Python I/O, null stdin, piped stdout/stderr, killed when dropped.
 pub(crate) fn command(program: &Path) -> Command {
+    #[cfg(not(target_os = "android"))]
     let mut cmd = Command::new(program);
+    // Android can't execute a script from app storage: run yt-dlp with the bundled Python.
+    #[cfg(target_os = "android")]
+    let mut cmd = match std::env::var_os("PRISM_PYTHON") {
+        Some(python) if program.file_name().is_some_and(|n| n == "yt-dlp") => {
+            let mut c = Command::new(python);
+            c.arg(program);
+            c
+        }
+        _ => Command::new(program),
+    };
     cmd.stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -28,6 +39,12 @@ pub(crate) fn command(program: &Path) -> Command {
     // Started from the AppImage: the system's ffmpeg, yt-dlp and deno with the system's
     // libraries, not the AppImage's (#343).
     prism_engine::util::use_system_env_async(&mut cmd);
+    // The static macOS ffmpeg doesn't know where the system's certificates are (#483).
+    // yt-dlp hands its environment on to the ffmpeg it starts.
+    #[cfg(target_os = "macos")]
+    if std::env::var_os("SSL_CERT_FILE").is_none() && std::env::var_os("SSL_CERT_DIR").is_none() {
+        cmd.env("SSL_CERT_FILE", "/etc/ssl/cert.pem");
+    }
     #[cfg(windows)]
     {
         cmd.creation_flags(CREATE_NO_WINDOW);

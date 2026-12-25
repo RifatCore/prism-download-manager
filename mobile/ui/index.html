@@ -706,7 +706,9 @@ ul#l > li > button:active {
   </header>
 
   <form id="f"><input id="u" type="url" placeholder="Paste a download link" required><button>Get</button></form>
-  <small id="e">Files are saved to Download/Prism. Keep the app open while downloading.</small>
+  <small id="e">Files are saved to Download/Prism. Downloads continue in the background.</small>
+  <button id="vb" type="button">Video qualities</button>
+  <div id="v"></div>
   <ul id="l"></ul>
 </main>
 
@@ -732,10 +734,16 @@ async function refresh() {
     const name = document.createElement('b');
     name.textContent = i.fileName;
     const info = document.createElement('small');
-    info.textContent = i.status + ' · ' + mb(i.downloaded) + (i.size ? ' / ' + mb(i.size) : '') + (i.error ? ' · ' + i.error : '');
+    const pct = i.fraction != null ? i.fraction * 100 : i.size ? i.downloaded / i.size * 100 : null;
+    info.textContent = [i.detail || i.status,
+      mb(i.downloaded) + (i.size ? ' / ' + mb(i.size) : ''),
+      pct != null && i.status !== 'completed' ? pct.toFixed(0) + '%' : '',
+      i.speed ? mb(i.speed) + '/s' : '',
+      i.eta != null ? Math.floor(i.eta / 60) + 'm ' + i.eta % 60 + 's left' : '',
+      i.error || ''].filter(Boolean).join(' · ');
     const bar = document.createElement('progress');
     bar.max = i.size || 1;
-    bar.value = i.status === 'completed' ? bar.max : i.downloaded;
+    bar.value = i.status === 'completed' ? bar.max : i.fraction != null ? i.fraction * bar.max : i.downloaded;
     li.append(name, info, bar);
     if (active.includes(i.status)) li.append(button('Pause', 'pause', i.id));
     else if (i.status !== 'completed') li.append(button('Resume', 'start', i.id));
@@ -746,6 +754,29 @@ async function refresh() {
 f.onsubmit = ev => {
   ev.preventDefault();
   invoke('add', { url: u.value }).then(() => { u.value = ''; refresh(); }, say);
+};
+vb.onclick = async () => {
+  const url = u.value.trim();
+  if (!url) return say('Paste a video page link first');
+  vb.disabled = true;
+  v.textContent = 'Reading video…';
+  try {
+    const p = await invoke('probe_video', { url });
+    if (p.kind !== 'video') throw 'Playlists are not supported yet';
+    const title = document.createElement('b');
+    title.textContent = p.title;
+    v.replaceChildren(title, ...p.choices.map(choice => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = choice.label;
+      b.onclick = () => invoke('confirm_video', { decision: {
+        pageUrl: url, choice, title: p.title, thumbnail: p.thumbnail,
+        duration: p.duration, mode: { type: 'now' } } })
+        .then(() => { v.replaceChildren(); u.value = ''; refresh(); }, say);
+      return b;
+    }));
+  } catch (err) { v.textContent = ''; say(err); }
+  vb.disabled = false;
 };
 setInterval(() => refresh().catch(say), 700);
 </script>

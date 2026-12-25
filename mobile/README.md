@@ -5,11 +5,14 @@ A small Tauri 2 app over Prism's download engine (`crates/prism-core`).
 ## Features
 
 - Add an HTTP(S) or FTP/FTPS link, then pause, resume or remove it
+- Progress, speed and time left
+- Video downloads with a quality picker (yt-dlp, via youtubedl-android)
+- Keeps downloading in the background with a notification
 - Files are saved to `Download/Prism`
 - Android 11+ on arm64
 
-Not included yet: video grabbing, torrents, share-to-Prism, background downloads
-(keep the app open), RAR extraction, shutdown/sleep actions and the clipboard monitor.
+Not included yet: playlists, torrents, share-to-Prism, RAR extraction, shutdown/sleep actions
+and the clipboard monitor. Android may limit very long background downloads.
 
 ## Build
 
@@ -32,3 +35,8 @@ without it, users must uninstall before they can update.
 | `android/patch.sh` | Applied to the generated Gradle project |
 
 `src-tauri/gen/` is generated on every build: don't edit or commit it.
+
+## License note
+
+The APK includes [youtubedl-android](https://github.com/yausername/youtubedl-android) (GPL-3.0),
+so the distributed APK is covered by GPL-3.0.

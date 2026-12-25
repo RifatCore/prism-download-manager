@@ -2,8 +2,28 @@
 # Run from mobile/ after `tauri android init` (gen/ is recreated by it).
 set -euo pipefail
 app=src-tauri/gen/android/app
-cp android/MainActivity.kt "$app/src/main/java/dev/prism/manager/MainActivity.kt"
+cp android/*.kt "$app/src/main/java/dev/prism/manager/"
+python3 - "$app/src/main/AndroidManifest.xml" <<'PY'
+import sys
+path = sys.argv[1]
+xml = open(path).read()
+permissions = "".join(
+    f'<uses-permission android:name="android.permission.{p}" />\n    '
+    for p in ("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_NOTIFICATIONS", "WAKE_LOCK")
+)
+xml = xml.replace("<application", permissions + "<application", 1)
+xml = xml.replace("</application>", '    <service android:name=".DownloadService" android:exported="false" '
+                  'android:foregroundServiceType="dataSync" />\n    </application>', 1)
+open(path, "w").write(xml)
+PY
 echo '-keep, includedescriptorclasses class org.rustls.platformverifier.** { *; }' > "$app/rustls.pro"
+cat >> "$app/rustls.pro" <<'PRO'
+-keep class com.yausername.** { *; }
+-keep class org.apache.commons.compress.** { *; }
+-keep class com.fasterxml.jackson.** { *; }
+-dontwarn org.apache.commons.compress.**
+-dontwarn com.fasterxml.jackson.**
+PRO
 cat >> "$app/build.gradle.kts" <<'GRADLE'
 
 repositories {
@@ -15,5 +35,12 @@ repositories {
 
 dependencies {
     implementation("org.rustls:rustls-platform-verifier:0.2.0")
+    implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
+    implementation("io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1")
+}
+
+// yt-dlp's Python and ffmpeg must be real files on disk to be executed.
+android {
+    packaging { jniLibs { useLegacyPackaging = true } }
 }
 GRADLE

@@ -3934,7 +3934,7 @@ checksum = "925383efa346730478fb4838dbe9137d2a47675ad789c546d150a6e1dd4ab31c"
 
 [[package]]
 name = "prism-core"
-version = "1.4.3"
+version = "1.4.4"
 dependencies = [
  "anyhow",
  "arboard",
@@ -3967,6 +3967,7 @@ dependencies = [
  "sevenz-rust2",
  "sha2 0.11.1",
  "tar",
+ "tempfile",
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",
@@ -3981,7 +3982,7 @@ dependencies = [
 
 [[package]]
 name = "prism-engine"
-version = "1.4.3"
+version = "1.4.4"
 dependencies = [
  "aes 0.8.4",
  "base64 0.22.1",
@@ -4020,7 +4021,7 @@ dependencies = [
 
 [[package]]
 name = "prism-mobile"
-version = "1.4.3"
+version = "1.4.4"
 dependencies = [
  "jni 0.22.4",
  "prism-core",
@@ -4028,11 +4029,12 @@ dependencies = [
  "serde_json",
  "tauri",
  "tauri-build",
+ "tokio",
 ]
 
 [[package]]
 name = "prism-torrent"
-version = "1.4.3"
+version = "1.4.4"
 dependencies = [
  "anyhow",
  "bytes",
@@ -4045,7 +4047,7 @@ dependencies = [
 
 [[package]]
 name = "prism-video"
-version = "1.4.3"
+version = "1.4.4"
 dependencies = [
  "bytes",
  "chrono",
