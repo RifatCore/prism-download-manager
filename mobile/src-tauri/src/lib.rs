@@ -38,6 +38,7 @@ fn list(core: State<Core>) -> serde_json::Value {
             item["size"] = serde_json::json!(p.size);
             item["speed"] = p.speed.into();
             item["eta"] = serde_json::json!(p.eta_secs);
+            item["liveConnections"] = p.connections.into();
             item["detail"] = serde_json::json!(p.detail);
             item["fraction"] = serde_json::json!(p.fraction);
         }
@@ -77,6 +78,16 @@ fn add(core: State<Core>, url: String) -> Result<(), String> {
     core.add_items(vec![item], StartMode::Now)
         .map(|_| ())
         .map_err(|e| format!("{e:#}"))
+}
+
+/// Connections per file, used by the engine for downloads added from now on.
+#[tauri::command]
+fn set_connections(core: State<Core>, count: u8) -> Result<(), String> {
+    core.update_settings(&serde_json::json!({
+        "downloads": { "defaultConnections": count.clamp(1, 32) }
+    }))
+    .map(|_| ())
+    .map_err(|e| format!("{e:#}"))
 }
 
 #[tauri::command]
@@ -148,7 +159,8 @@ pub fn run() {
             pause,
             remove,
             probe_video,
-            confirm_video
+            confirm_video,
+            set_connections
         ])
         .run(tauri::generate_context!())
         .expect("error while running Prism");

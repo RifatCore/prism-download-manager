@@ -701,6 +701,16 @@ ul#l > li > button:active {
   font-size: 13px;
 }
 #vb { margin-bottom: 14px; }
+#c {
+  min-height: 40px;
+  margin: 0 0 14px 8px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: #1a1a1a;
+  color: var(--white);
+  font-size: 13px;
+}
 #vb:disabled { opacity: 0.5; }
 #v:not(:empty) {
   display: grid;
@@ -734,6 +744,11 @@ ul#l > li > button:active {
   <form id="f"><input id="u" type="url" placeholder="Paste a download link" required><button>Get</button></form>
   <small id="e">Files are saved to Download/Prism. Downloads continue in the background.</small>
   <button id="vb" type="button">Video qualities</button>
+  <select id="c" aria-label="Connections per file">
+    <option value="8">8 connections</option>
+    <option value="16">16 connections</option>
+    <option value="32">32 connections</option>
+  </select>
   <div id="v"></div>
   <ul id="l"></ul>
 </main>
@@ -764,7 +779,8 @@ async function refresh() {
     info.textContent = [i.detail || i.status,
       mb(i.downloaded) + (i.size ? ' / ' + mb(i.size) : ''),
       pct != null && i.status !== 'completed' ? pct.toFixed(0) + '%' : '',
-      i.speed ? mb(i.speed) + '/s' : '',
+      i.speed ? (i.speed < 1048576 ? Math.round(i.speed / 1024) + ' KB/s' : mb(i.speed) + '/s') : '',
+      i.liveConnections ? i.liveConnections + ' conn' : '',
       i.eta != null ? Math.floor(i.eta / 60) + 'm ' + i.eta % 60 + 's left' : '',
       i.error || ''].filter(Boolean).join(' · ');
     const bar = document.createElement('progress');
@@ -810,6 +826,13 @@ vb.onclick = async () => {
   } catch (err) { v.textContent = String(err); }
   vb.disabled = false;
 };
+const setConnections = () => invoke('set_connections', { count: Number(c.value) }).catch(say);
+try { c.value = localStorage.getItem('connections') || '16'; } catch { c.value = '16'; }
+c.onchange = () => {
+  try { localStorage.setItem('connections', c.value); } catch {}
+  setConnections();
+};
+setConnections();
 setInterval(() => refresh().catch(say), 700);
 </script>
 </html>
