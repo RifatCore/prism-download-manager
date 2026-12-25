@@ -38,14 +38,14 @@ pub fn global_args(tools: &ToolPaths, opts: &VideoOptions, url: &str) -> Vec<Str
         a.push("--ffmpeg-location".into());
         a.push(loc.to_string_lossy().into_owned());
     }
-    #[cfg(target_os = "android")]
-    if let Ok(qjs) = std::env::var("PRISM_QJS") {
-        a.push("--js-runtimes".into());
-        a.push(format!("quickjs:{qjs}"));
-    }
     if let Some(deno) = &tools.deno {
         a.push("--js-runtimes".into());
-        a.push(format!("deno:{}", deno.to_string_lossy()));
+        let runtime = if cfg!(target_os = "android") {
+            "quickjs"
+        } else {
+            "deno"
+        };
+        a.push(format!("{runtime}:{}", deno.to_string_lossy()));
     }
     if let Some(p) = &opts.proxy {
         let host = url::Url::parse(url)

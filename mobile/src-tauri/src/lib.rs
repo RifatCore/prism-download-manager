@@ -29,7 +29,11 @@ fn list(core: State<Core>) -> serde_json::Value {
         else {
             continue;
         };
-        if ["downloading", "processing"].contains(&item["status"].as_str().unwrap_or_default()) {
+        // Every running state: the reason for a slow connect or a retry is in `detail`.
+        if ["queued", "connecting", "downloading", "retrying", "processing"]
+            .contains(&item["status"].as_str().unwrap_or_default())
+        {
+            item["status"] = serde_json::json!(p.status);
             item["downloaded"] = p.downloaded.into();
             item["size"] = serde_json::json!(p.size);
             item["speed"] = p.speed.into();

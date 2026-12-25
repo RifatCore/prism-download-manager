@@ -237,6 +237,13 @@ pub(crate) fn resolve(
     tools_dir: &Path,
     opts: &VideoOptions,
 ) -> (Option<PathBuf>, ToolSource, Option<String>) {
+    // There is no Deno build for Android: the app's bundled QuickJS takes its place.
+    #[cfg(target_os = "android")]
+    if tool == Tool::Deno
+        && let Some(qjs) = std::env::var_os("PRISM_QJS")
+    {
+        return (Some(qjs.into()), ToolSource::System, None);
+    }
     let mut message = None;
     if let Some(p) = custom_path(tool, opts) {
         if p.is_file() {
