@@ -1,6 +1,7 @@
 //! Prism for Android: a small shell over the desktop app's download engine.
 
 use prism_core::events::CoreEvent;
+use prism_core::huggingface::{self, Link};
 use prism_core::manager::{Core, CoreOptions, NewItem, StartMode, VideoDecision};
 use prism_core::model::Progress;
 use std::collections::HashMap;
@@ -60,6 +61,14 @@ fn add(core: State<Core>, url: String) -> Result<(), String> {
     if !["http://", "https://", "ftp://", "ftps://"].iter().any(|p| url.starts_with(p)) {
         return Err("Enter an http(s) or ftp link".into());
     }
+    // A Hugging Face "/blob/" link is a web page: download the file behind it instead.
+    let url = match huggingface::parse(&url, huggingface::DEFAULT_ENDPOINT) {
+        Some(Link::FilePage(file)) => file,
+        Some(Link::Repo(_)) => {
+            return Err("This page has many files. Open one file and paste its link.".into());
+        }
+        None => url,
+    };
     let item = NewItem { url, ..Default::default() };
     core.add_items(vec![item], StartMode::Now)
         .map(|_| ())

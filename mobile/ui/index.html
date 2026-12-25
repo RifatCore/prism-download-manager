@@ -688,6 +688,32 @@ ul#l > li > button:active {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Video picker */
+#vb, #v button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--white);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 13px;
+}
+#vb { margin-bottom: 14px; }
+#vb:disabled { opacity: 0.5; }
+#v:not(:empty) {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--silver-dim);
+  overflow-wrap: anywhere;
+}
+#v b { color: var(--white); }
+#v button { text-align: left; }
 </style>
 
 <div class="atmosphere" aria-hidden="true"></div>
@@ -751,9 +777,15 @@ async function refresh() {
     return li;
   }));
 }
+// Pages on these sites hold a video, not a file: GET shows the qualities instead.
+const videoSite = /(^|\.)(youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|facebook\.com|fb\.watch|instagram\.com|tiktok\.com|twitter\.com|x\.com|twitch\.tv|reddit\.com)$/;
+const isVideo = url => { try { return videoSite.test(new URL(url).hostname); } catch { return false; } };
 f.onsubmit = ev => {
   ev.preventDefault();
-  invoke('add', { url: u.value }).then(() => { u.value = ''; refresh(); }, say);
+  const url = u.value.trim();
+  if (isVideo(url)) return vb.onclick();
+  v.replaceChildren();
+  invoke('add', { url }).then(() => { u.value = ''; refresh(); }, say);
 };
 vb.onclick = async () => {
   const url = u.value.trim();
@@ -775,7 +807,7 @@ vb.onclick = async () => {
         .then(() => { v.replaceChildren(); u.value = ''; refresh(); }, say);
       return b;
     }));
-  } catch (err) { v.textContent = ''; say(err); }
+  } catch (err) { v.textContent = String(err); }
   vb.disabled = false;
 };
 setInterval(() => refresh().catch(say), 700);
