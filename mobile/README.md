@@ -21,7 +21,7 @@ pushes to `main` or `android` that touch `mobile/`, `crates/` or the workflow, a
 be started by hand. Download the `Prism-android-arm64` artifact from the run.
 
 Builds are signed with the key in the `ANDROID_KEYSTORE_BASE64` and
-`ANDROID_KEYSTORE_PASSWORD` repository secrets (key alias `prism`). Keep a private backup:
+`ANDROID_KEYSTORE_PASSWORD` repository secrets (key alias `prism`). Signing runs in its own job, on pushes to `android` and `android-v*` tags. Keep a private backup:
 without it, users must uninstall before they can update.
 
 ## Layout

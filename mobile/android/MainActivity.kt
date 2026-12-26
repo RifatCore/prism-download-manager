@@ -66,7 +66,7 @@ class MainActivity : TauriActivity() {
       ).forEach { (key, value) -> Os.setenv(key, value, true) }
       thread {
         try {
-          YoutubeDL.getInstance().updateYoutubeDL(applicationContext, YoutubeDL.UpdateChannel.STABLE)
+          assets.open("ytdlp-public.asc").use { YtDlpUpdater.update(File(base, "yt-dlp/yt-dlp"), it) }
         } catch (e: Exception) {
           Log.w("Prism", "yt-dlp update failed", e)
         }

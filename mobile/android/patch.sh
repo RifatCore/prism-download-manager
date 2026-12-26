@@ -3,10 +3,16 @@
 set -euo pipefail
 app=src-tauri/gen/android/app
 cp android/*.kt "$app/src/main/java/dev/prism/manager/"
+mkdir -p "$app/src/main/assets"
+cp android/ytdlp-public.asc "$app/src/main/assets/"
 python3 - "$app/src/main/AndroidManifest.xml" <<'PY'
 import sys
 path = sys.argv[1]
 xml = open(path).read()
+if ".DownloadService" in xml:
+    sys.exit(0)  # already patched
+if "android:allowBackup" not in xml:
+    xml = xml.replace("<application", '<application android:allowBackup="false"', 1)
 permissions = "".join(
     f'<uses-permission android:name="android.permission.{p}" />\n    '
     for p in ("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_NOTIFICATIONS", "WAKE_LOCK")
@@ -19,12 +25,15 @@ PY
 echo '-keep, includedescriptorclasses class org.rustls.platformverifier.** { *; }' > "$app/rustls.pro"
 cat >> "$app/rustls.pro" <<'PRO'
 -keep class com.yausername.** { *; }
+-keep class org.bouncycastle.** { *; }
+-dontwarn org.bouncycastle.**
+-dontwarn javax.naming.**
 -keep class org.apache.commons.compress.** { *; }
 -keep class com.fasterxml.jackson.** { *; }
 -dontwarn org.apache.commons.compress.**
 -dontwarn com.fasterxml.jackson.**
 PRO
-cat >> "$app/build.gradle.kts" <<'GRADLE'
+grep -q youtubedl-android "$app/build.gradle.kts" || cat >> "$app/build.gradle.kts" <<'GRADLE'
 
 repositories {
     maven {
@@ -37,10 +46,14 @@ dependencies {
     implementation("org.rustls:rustls-platform-verifier:0.2.0")
     implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
     implementation("io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1")
+    implementation("org.bouncycastle:bcpg-jdk18on:1.81")
 }
 
 // yt-dlp's Python and ffmpeg must be real files on disk to be executed.
 android {
-    packaging { jniLibs { useLegacyPackaging = true } }
+    packaging {
+        jniLibs { useLegacyPackaging = true }
+        resources { excludes += "META-INF/versions/**" }
+    }
 }
 GRADLE
