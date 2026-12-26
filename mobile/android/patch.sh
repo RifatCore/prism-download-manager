@@ -51,7 +51,11 @@ dependencies {
 android {
     packaging {
         jniLibs { useLegacyPackaging = true }
-        resources { excludes += "META-INF/versions/**" }
+        resources {
+            excludes += "META-INF/versions/**"
+            pickFirsts += "META-INF/LICENSE.md"
+            pickFirsts += "META-INF/NOTICE.md"
+        }
     }
 }
 GRADLE
