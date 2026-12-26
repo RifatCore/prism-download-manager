@@ -6,20 +6,18 @@ cp android/*.kt "$app/src/main/java/dev/prism/manager/"
 mkdir -p "$app/src/main/assets"
 cp android/ytdlp-public.asc "$app/src/main/assets/"
 python3 - "$app/src/main/AndroidManifest.xml" <<'PY'
-import sys
+import re, sys
 path = sys.argv[1]
 xml = open(path).read()
-if ".DownloadService" in xml:
-    sys.exit(0)  # already patched
-if "android:allowBackup" not in xml:
-    xml = xml.replace("<application", '<application android:allowBackup="false"', 1)
-permissions = "".join(
-    f'<uses-permission android:name="android.permission.{p}" />\n    '
-    for p in ("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_NOTIFICATIONS", "WAKE_LOCK")
-)
-xml = xml.replace("<application", permissions + "<application", 1)
-xml = xml.replace("</application>", '    <service android:name=".DownloadService" android:exported="false" '
-                  'android:foregroundServiceType="dataSync" />\n    </application>', 1)
+# Each setting is checked on its own, so a second run changes nothing.
+xml = re.sub(r'\s+android:allowBackup="[^"]*"', "", xml)
+xml = xml.replace("<application", '<application android:allowBackup="false"', 1)
+for p in ("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_NOTIFICATIONS", "WAKE_LOCK"):
+    if f'"android.permission.{p}"' not in xml:
+        xml = xml.replace("<application", f'<uses-permission android:name="android.permission.{p}" />\n    <application', 1)
+if ".DownloadService" not in xml:
+    xml = xml.replace("</application>", '    <service android:name=".DownloadService" android:exported="false" '
+                      'android:foregroundServiceType="dataSync" />\n    </application>', 1)
 open(path, "w").write(xml)
 PY
 echo '-keep, includedescriptorclasses class org.rustls.platformverifier.** { *; }' > "$app/rustls.pro"
@@ -46,7 +44,7 @@ dependencies {
     implementation("org.rustls:rustls-platform-verifier:0.2.0")
     implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
     implementation("io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1")
-    implementation("org.bouncycastle:bcpg-jdk18on:1.81")
+    implementation("org.bouncycastle:bcpg-jdk18on:1.87")
 }
 
 // yt-dlp's Python and ffmpeg must be real files on disk to be executed.
